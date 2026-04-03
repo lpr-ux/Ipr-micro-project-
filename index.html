@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultimate Travel Assistant</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    text-align: center;
+}
+
+.screen { display: none; padding: 20px; }
+.active { display: block; }
+
+.box {
+    background: white;
+    color: black;
+    padding: 20px;
+    border-radius: 15px;
+    display: inline-block;
+    width: 320px;
+}
+
+select, button {
+    padding: 10px;
+    margin: 10px;
+    width: 95%;
+    border-radius: 5px;
+}
+
+button {
+    background: #28a745;
+    color: white;
+    border: none;
+}
+
+.result {
+    background: white;
+    color: black;
+    padding: 20px;
+    border-radius: 15px;
+}
+
+a {
+    color: blue;
+    font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<!-- SCREEN 1 -->
+<div id="screen1" class="screen active">
+    <h1>🌍 Ultimate Travel App</h1>
+    <p>Distance • Time • Cost • Best Route</p>
+    <button onclick="showScreen('screen2')">Start</button>
+</div>
+
+<!-- SCREEN 2 -->
+<div id="screen2" class="screen">
+    <div class="box">
+        <h2>Plan Trip</h2>
+        <select id="from"></select>
+        <select id="to"></select>
+        <button onclick="calculate()">Find Route</button>
+    </div>
+</div>
+
+<!-- SCREEN 3 -->
+<div id="screen3" class="screen">
+    <h2>📊 Travel Result</h2>
+    <div id="output" class="result"></div>
+    <button onclick="showScreen('screen2')">Plan Again</button>
+</div>
+
+<script>
+// 20 places
+const places = {
+    "Trivandrum": {coords:[8.5241,76.9366], map:"Thiruvananthapuram"},
+    "Kollam": {coords:[8.8932,76.6141], map:"Kollam"},
+    "Pathanamthitta": {coords:[9.2648,76.7870], map:"Pathanamthitta"},
+    "Alappuzha": {coords:[9.4981,76.3388], map:"Alappuzha"},
+    "Kottayam": {coords:[9.5916,76.5222], map:"Kottayam"},
+    "Idukki": {coords:[9.8490,76.9750], map:"Idukki"},
+    "Ernakulam": {coords:[9.9816,76.2999], map:"Ernakulam"},
+    "Thrissur": {coords:[10.5276,76.2144], map:"Thrissur"},
+    "Palakkad": {coords:[10.7867,76.6548], map:"Palakkad"},
+    "Malappuram": {coords:[11.0510,76.0711], map:"Malappuram"},
+    "Kozhikode": {coords:[11.2588,75.7804], map:"Kozhikode"},
+    "Wayanad": {coords:[11.6854,76.1320], map:"Wayanad"},
+    "Kannur": {coords:[11.8745,75.3704], map:"Kannur"},
+    "Kasaragod": {coords:[12.4996,74.9869], map:"Kasaragod"},
+    "Kochi": {coords:[9.9312,76.2673], map:"Kochi"},
+    "Varkala": {coords:[8.7379,76.7163], map:"Varkala"},
+    "Munnar": {coords:[10.0889,77.0595], map:"Munnar"},
+    "Thekkady": {coords:[9.5920,77.1610], map:"Thekkady"},
+    "Guruvayur": {coords:[10.5946,76.0411], map:"Guruvayur"},
+    "Bekal": {coords:[12.3925,75.0322], map:"Bekal"}
+};
+
+// Fill dropdowns
+let fromSelect = document.getElementById("from");
+let toSelect = document.getElementById("to");
+
+for (let place in places) {
+    fromSelect.innerHTML += `<option>${place}</option>`;
+    toSelect.innerHTML += `<option>${place}</option>`;
+}
+
+// Cost per km
+const costRates = {
+    Bus: 1.5,
+    Train: 1,
+    Cab: 10
+};
+
+// Speed km/h
+const speeds = {
+    Bus: 50,
+    Train: 70,
+    Cab: 60
+};
+
+// Distance formula
+function getDistance(p1, p2) {
+    let lat1 = p1[0], lon1 = p1[1];
+    let lat2 = p2[0], lon2 = p2[1];
+
+    let R = 6371;
+    let dLat = (lat2-lat1) * Math.PI/180;
+    let dLon = (lon2-lon1) * Math.PI/180;
+
+    let a = Math.sin(dLat/2)**2 +
+            Math.cos(lat1*Math.PI/180) *
+            Math.cos(lat2*Math.PI/180) *
+            Math.sin(dLon/2)**2;
+
+    let c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    return Math.round(R * c);
+}
+
+// Format time
+function formatTime(hours) {
+    let h = Math.floor(hours);
+    let m = Math.round((hours - h) * 60);
+    return `${h} hr ${m} min`;
+}
+
+// Calculate
+function calculate() {
+    let from = fromSelect.value;
+    let to = toSelect.value;
+
+    if (from === to) {
+        alert("Select different places");
+        return;
+    }
+
+    let distance = getDistance(places[from].coords, places[to].coords);
+
+    let output = `
+        <p><b>${from}</b> ➡ <b>${to}</b></p>
+        <p><b>Distance:</b> ${distance} km</p>
+    `;
+
+    let results = [];
+
+    for (let mode in costRates) {
+        let cost = Math.round(distance * costRates[mode]);
+        let time = distance / speeds[mode];
+
+        results.push({mode, cost, time});
+    }
+
+    // Find cheapest
+    let cheapest = results.reduce((a,b)=> a.cost<b.cost?a:b);
+
+    results.forEach(r => {
+        output += `
+            <p>
+            ${r.mode}: ₹${r.cost} | ${formatTime(r.time)}
+            ${r.mode === cheapest.mode ? "⭐ Best" : ""}
+            </p>
+        `;
+    });
+
+    // Google Maps
+    let mapFrom = encodeURIComponent(places[from].map);
+    let mapTo = encodeURIComponent(places[to].map);
+
+    let mapLink = `https://www.google.com/maps/dir/?api=1&origin=${mapFrom}&destination=${mapTo}`;
+
+    output += `<p><a href="${mapLink}" target="_blank">🗺 Open in Google Maps</a></p>`;
+
+    document.getElementById("output").innerHTML = output;
+
+    showScreen("screen3");
+}
+
+// Navigation
+function showScreen(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+}
+</script>
+
+</body>
+</html>
